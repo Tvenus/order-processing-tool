@@ -1,20 +1,23 @@
 from __future__ import annotations
 
-
-from dataclasses import dataclass, field, asdict
 import json
-import random
-from typing import Dict, List, Tuple
-from completion_api import ApiModels
-from logger import Logger
-from halo import Halo
 import os
+import random
+from dataclasses import asdict, dataclass, field
+from functools import wraps
+from typing import Dict, List, Tuple
 
-
+from halo import Halo
 from openai import OpenAI
 
-from speech import listen, listen_new, speak, speak_new
-from utils import get_generic_order_waiting_phrases, halo_context
+from completion_api import ApiModels
+from logger import Logger
+from utils.speech import adjust_for_ambient_noise, listen, listen_new, speak, speak_new
+from utils.ux import (
+    get_generic_order_waiting_phrases,
+    get_generic_requests_to_repeat_order,
+    halo_context,
+)
 
 
 @dataclass
@@ -117,10 +120,10 @@ class AbstractAgent:
         with halo_context(spinner="dots", color="red") as spinner:
 
             def listen_for() -> str:
-                err_msg = "Sorry, I did not get that. Can you please repeat it?"
                 if self.speak:
                     response = listen(self.logger)
                     while not response:
+                        err_msg = random.choice(get_generic_requests_to_repeat_order())
                         print(err_msg + "\n\n")
                         speak_new(self.client, err_msg)
                         response = listen(self.logger)
@@ -154,3 +157,13 @@ class AbstractAgent:
             f"\n {random.choice(get_generic_order_waiting_phrases())} \n",
             add_to_message_history=False,
         )
+
+    @staticmethod
+    def calibrate_listening(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            args[0].logger.debug("Adjusting for ambient noise...")
+            adjust_for_ambient_noise()
+            return func(*args, **kwargs)
+
+        return wrapper

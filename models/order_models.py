@@ -3,16 +3,14 @@ from __future__ import annotations
 import datetime
 import json
 import os
-from collections import defaultdict
-from dataclasses import dataclass, field, asdict
 import random
+from collections import defaultdict
+from dataclasses import asdict, dataclass, field
 from typing import DefaultDict, Dict, List, Tuple
-from abstract_models import AbstractAgent, AbstractOrderData
+
 from logger import Logger
-
-
-from utils import get_innermost_items
-
+from models.abstract_models import AbstractAgent, AbstractOrderData
+from utils.utils import get_innermost_items
 
 TEST_MENU_DIR = "tests/test_menus"
 
@@ -344,6 +342,7 @@ class SalesAgent(AbstractAgent):
 
         return prompt
 
+    @AbstractAgent.calibrate_listening
     def process_order(self) -> Order:
         initial_input = self.communicate(
             f"Hi, welcome to {self.menu.restaurant_name}. What can I get for you today? \n",
@@ -384,6 +383,7 @@ class SalesAgent(AbstractAgent):
 
         return order
 
+    @AbstractAgent.calibrate_listening
     def _clarify_order(self, order: Order) -> Order:
         if not order.menu_items:
             retry_input = self.communicate(
@@ -415,6 +415,7 @@ class SalesAgent(AbstractAgent):
 
         return order
 
+    @AbstractAgent.calibrate_listening
     def _finalize_order(self, order: Order) -> Order:
         final_response = self.communicate(
             order.human_response,
